@@ -45,7 +45,7 @@ profile.post('/profile/avatar', async (c) => {
   const t = now();
   await c.env.DB.prepare('UPDATE users SET avatar_key = ?, avatar_updated_at = ?, updated_at = ? WHERE id = ?').bind(key, t, t, u.id).run();
   await deleteFile(c.env, old?.avatar_key);
-  return c.json({ ok: true, avatarUrl: `/api/profile/avatar?v=${t}` });
+  return c.json({ ok: true, avatarUrl: `/api/me/profile/avatar?v=${t}` });
 });
 
 profile.delete('/profile/avatar', async (c) => {

@@ -150,7 +150,7 @@ auth.get('/me', async (c) => {
       displayName: row.display_name,
       title: row.title,
       bio: row.bio,
-      avatarUrl: row.avatar_key ? `/api/profile/avatar?v=${row.avatar_updated_at}` : null,
+      avatarUrl: row.avatar_key ? `/api/me/profile/avatar?v=${row.avatar_updated_at}` : null,
       otpEnabled: Boolean(row.totp_enabled),
       recoveryCodesLeft: safeJson<string[]>(row.recovery_hashes as string, []).length,
       createdAt: row.created_at,

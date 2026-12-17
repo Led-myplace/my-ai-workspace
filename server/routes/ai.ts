@@ -146,7 +146,18 @@ ai.post('/chat', async (c) => {
     ? `\n\nWorkspace modules: ${Object.entries(MODULE_ROUTES).map(([k, v]) => `${k} (${v.label})`).join(', ')}. After your answer, if one module would clearly help the user do this task better, add a final line exactly like <<route:module_id>>. Otherwise add nothing.`
     : '';
 
-  const r = await chatComplete(c.env, [{ role: 'system', content: system + routing }, ...ctx], aiOpts(s));
+  let r;
+  try {
+    r = await chatComplete(c.env, [{ role: 'system', content: system + routing }, ...ctx], aiOpts(s));
+  } catch (e) {
+    // Return the conversation id with the error so the client can retry without duplicating the message.
+    if (e instanceof HTTPException) {
+      const res = e.getResponse();
+      const j = (await res.json().catch(() => ({}))) as Record<string, unknown>;
+      return c.json({ ...j, conversationId: convId }, res.status as 500);
+    }
+    throw e;
+  }
   let content = r.content;
   let route: { id: string; label: string; path: string } | null = null;
   const m = ROUTE_TAG.exec(content);
