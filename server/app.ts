@@ -1,6 +1,8 @@
 import { Hono } from 'hono';
 import { HTTPException } from 'hono/http-exception';
 import { secureHeaders } from 'hono/secure-headers';
+import { bodyLimit } from 'hono/body-limit';
+import { ensureSchema } from './migrate';
 import type { AppEnv } from './env';
 import { requireAuth } from './auth';
 import { auth } from './routes/auth';
@@ -18,6 +20,18 @@ app.use('*', secureHeaders({ crossOriginResourcePolicy: 'same-origin', referrerP
 app.use('*', async (c, next) => {
   await next();
   c.header('cache-control', c.res.headers.get('cache-control') ?? 'no-store');
+});
+
+// Reject oversized request bodies early (largest legit upload is ~20 MB of document text + file).
+app.use('*', bodyLimit({ maxSize: 25 * 1024 * 1024, onError: (c) => c.json({ error: 'That request is too large (max 25 MB).', code: 'too_large' }, 413) }));
+
+app.use('*', async (c, next) => {
+  if (!c.env.DB) return c.json({ error: 'The database is not connected. Add a D1 binding named DB (see docs/DEPLOY.md).', code: 'db_not_configured' }, 503);
+  try { await ensureSchema(c.env); } catch (e) {
+    console.error('Schema setup failed', e);
+    return c.json({ error: 'The database could not be prepared. Check the D1 binding and try again.', code: 'db_error' }, 503);
+  }
+  await next();
 });
 
 app.get('/health', (c) => c.json({ ok: true, time: new Date().toISOString() }));

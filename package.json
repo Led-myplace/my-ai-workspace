@@ -6,7 +6,9 @@
   "scripts": {
     "dev": "vite",
     "dev:api": "wrangler pages dev --port 8788",
-    "build": "tsc -b && vite build",
+    "build": "vite build",
+    "gen:schema": "node scripts/gen-schema.mjs",
+    "check": "node scripts/gen-schema.mjs --check && tsc -b",
     "typecheck": "tsc -b",
     "preview": "npm run build && wrangler pages dev dist",
     "db:migrate:local": "wrangler d1 migrations apply my-ai-workspace-db --local",
