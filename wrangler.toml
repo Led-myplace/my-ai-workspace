@@ -13,7 +13,7 @@ NVIDIA_DEFAULT_MODEL = "meta/llama-3.3-70b-instruct"
 [[d1_databases]]
 binding = "DB"
 database_name = "my-ai-workspace-db"
-database_id = "REPLACE_WITH_YOUR_D1_DATABASE_ID"
+database_id = "3c38e91d-4bb6-4d4e-8ccf-5982c502c980"
 migrations_dir = "migrations"
 
 # Optional: R2 bucket for profile photos and uploaded files.
