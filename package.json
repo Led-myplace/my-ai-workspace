@@ -11,7 +11,9 @@
     "preview": "npm run build && wrangler pages dev dist",
     "db:migrate:local": "wrangler d1 migrations apply my-ai-workspace-db --local",
     "db:migrate:remote": "wrangler d1 migrations apply my-ai-workspace-db --remote",
-    "test": "node --test tests/"
+    "test": "node --test tests/api.test.mjs",
+    "test:stub": "node tests/nvidia-stub.mjs",
+    "db:reset:local": "sh tests/reset-local.sh"
   },
   "dependencies": {
     "@dnd-kit/core": "^6.3.1",
