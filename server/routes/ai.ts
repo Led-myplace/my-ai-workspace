@@ -3,7 +3,7 @@ import { z } from 'zod';
 import { HTTPException } from 'hono/http-exception';
 import type { AppEnv } from '../env';
 import { rateLimit } from '../auth';
-import { aiConfigured, chatComplete, chatJson, defaultModel, extractJson, listModels, type AiOptions, type ChatMessage } from '../nvidia';
+import { aiConfigured, chatComplete, chatJson, defaultModel, extractJson, modelHealth, listModels, type AiOptions, type ChatMessage } from '../nvidia';
 import { getSettings, lengthGuidance, type Settings } from '../settings';
 import { buildCustomModuleMessages, buildToolMessages, JSON_TOOLS, MODULE_ROUTES } from '../tools';
 import { body, fail, newId, now, parse, safeJson } from '../util';
@@ -22,8 +22,8 @@ function aiOpts(s: Settings, over: Partial<AiOptions> = {}): AiOptions {
   return { model: s.ai.model || undefined, temperature: s.ai.temperature, maxTokens: s.ai.maxTokens, ...over };
 }
 
-function meta(r: { model: string; latencyMs: number; usage?: unknown }) {
-  return { model: r.model, latencyMs: r.latencyMs, usage: r.usage ?? null, source: 'ai_generated', generatedAt: new Date().toISOString() };
+function meta(r: { model: string; latencyMs: number; usage?: unknown; notice?: string; requestedModel?: string }) {
+  return { model: r.model, latencyMs: r.latencyMs, usage: r.usage ?? null, notice: r.notice ?? null, requestedModel: r.requestedModel ?? null, source: 'ai_generated', generatedAt: new Date().toISOString() };
 }
 
 // ----- Memory retrieval -----
@@ -71,7 +71,7 @@ async function baseSystem(c: Context<AppEnv>, s: Settings, query: string) {
 }
 
 // ----- Status & models -----
-ai.get('/status', (c) => c.json({ configured: aiConfigured(c.env), defaultModel: defaultModel(c.env) }));
+ai.get('/status', (c) => c.json({ configured: aiConfigured(c.env), ...modelHealth(c.env) }));
 
 ai.get('/models', async (c) => {
   const models = await listModels(c.env);
@@ -352,12 +352,14 @@ ai.post('/workflow/run', async (c) => {
     await body(c.req),
   );
   const results: { name: string; prompt: string; output: string; model: string; latencyMs: number }[] = [];
+  let notice: string | undefined;
   let previous = '';
   for (const step of input.steps) {
     const prompt = step.prompt.replaceAll('{{input}}', input.input).replaceAll('{{previous}}', previous || '(none)');
     try {
       const r = await chatComplete(c.env, [{ role: 'user', content: prompt }], aiOpts(s));
       results.push({ name: step.name, prompt, output: r.content, model: r.model, latencyMs: r.latencyMs });
+      notice = notice || r.notice;
       previous = r.content;
     } catch (e) {
       // Report partial progress honestly instead of hiding failures.
@@ -369,5 +371,5 @@ ai.post('/workflow/run', async (c) => {
       return c.json({ completed: false, failedStep: step.name, error: msg, steps: results }, 200);
     }
   }
-  return c.json({ completed: true, steps: results, source: 'ai_generated', generatedAt: new Date().toISOString() });
+  return c.json({ completed: true, steps: results, notice: notice ?? null, source: 'ai_generated', generatedAt: new Date().toISOString() });
 });

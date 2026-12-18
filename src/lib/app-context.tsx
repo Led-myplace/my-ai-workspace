@@ -33,6 +33,8 @@ export interface Settings {
 export interface SystemInfo {
   aiConfigured: boolean;
   defaultModel: string;
+  activeModel?: string | null;
+  retiredModels?: { id: string; reason: string }[];
   storage: 'r2' | 'd1';
 }
 

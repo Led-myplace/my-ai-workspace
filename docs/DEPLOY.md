@@ -7,7 +7,7 @@ Time needed: about 15 minutes.
 ## 1. Get a free NVIDIA API key
 
 1. Go to <https://build.nvidia.com> and sign in or create a free account.
-2. Open any model page (for example Llama 3.3 70B Instruct) and choose **Get API Key**. It starts with `nvapi-`.
+2. Open any model page and choose **Get API Key**. It starts with `nvapi-`.
 3. Keep it somewhere safe. **Do not paste it into chat, GitHub, or any file in this repo.** You'll put it into Cloudflare in step 4.
 
 ## 2. Create the database (Cloudflare D1)
@@ -72,6 +72,7 @@ Without R2, photos and uploaded files are stored in D1 (up to about 1.8 MB each)
 | --- | --- |
 | "The database is not connected" | `wrangler.toml` still has the placeholder ID, or the build ran before you changed it. Fix the ID and redeploy. |
 | "AI is not connected" banner | `NVIDIA_API_KEY` secret is missing, or you didn't redeploy after adding it. |
+| "NVIDIA has retired the model" |  NVIDIA retired it (HTTP 410). The app normally switches to a working model by itself; if every candidate fails, choose another model in Settings → AI. |
 | "NVIDIA rejected the API key" | Key typo or revoked. Create a new key and update the secret. |
 | "SETUP_CODE secret is not set" | Add the `SETUP_CODE` secret and redeploy. |
 | Locked out, forgot password | Use a recovery code on the login screen ("Forgot password? Use a recovery code"). |

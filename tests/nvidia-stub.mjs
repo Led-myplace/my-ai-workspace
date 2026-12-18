@@ -4,6 +4,8 @@ import http from 'node:http';
 
 const port = Number(process.env.STUB_PORT || 9911);
 let mode = 'ok';
+// Mirrors NVIDIA's real behaviour for retired models (HTTP 410 with an end-of-life message).
+const RETIRED = new Set(['meta/llama-3.3-70b-instruct']);
 
 http
   .createServer(async (req, res) => {
@@ -15,11 +17,14 @@ http
     };
     if (req.url === '/__mode') { mode = body || 'ok'; return send(200, { mode }); }
     if (req.headers.authorization !== 'Bearer test-key-local') return send(401, { detail: 'Unauthorized' });
-    if (req.url === '/v1/models') return send(200, { data: [{ id: 'meta/llama-3.3-70b-instruct' }, { id: 'stub/model' }] });
+    if (req.url === '/v1/models') return send(200, { data: [{ id: 'meta/llama-3.3-70b-instruct' }, { id: 'nvidia/nv-embedqa-e5-v5' }, { id: 'openai/gpt-oss-120b' }, { id: 'stub/model' }] });
     if (req.url === '/v1/chat/completions') {
       if (mode === '429') return send(429, { detail: 'rate limited' });
       if (mode === '500') return send(500, { detail: 'boom' });
       const p = JSON.parse(body);
+      if (mode === 'all410' || RETIRED.has(p.model)) return send(410, { status: 410, detail: `The model '${p.model}' has reached its end of life on 2026-08-26T09:00:00Z` });
+      // Reasoning models: thinking goes to reasoning_content; a tiny token budget would leave the answer empty.
+      if (p.model.includes('gpt-oss') && p.max_tokens < 2048) return send(200, { model: p.model, choices: [{ finish_reason: 'length', message: { role: 'assistant', content: null, reasoning_content: 'thinking...' } }] });
       const last = p.messages[p.messages.length - 1].content;
       const sys = p.messages.filter((m) => m.role === 'system').map((m) => m.content).join('\n');
       let content = `STUB REPLY to: ${last.slice(0, 80)}`;

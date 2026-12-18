@@ -7,8 +7,9 @@ compatibility_date = "2026-12-01"
 compatibility_flags = ["nodejs_compat"]
 
 [vars]
-# Default NVIDIA model. You can change the model later inside the app (Settings > AI).
-NVIDIA_DEFAULT_MODEL = "meta/llama-3.3-70b-instruct"
+# Starting NVIDIA model. NVIDIA retires models often; if this one is retired (HTTP 410) the app
+# automatically switches to a working model from NVIDIA's live list. You can also pick one in Settings > AI.
+NVIDIA_DEFAULT_MODEL = "openai/gpt-oss-120b"
 
 [[d1_databases]]
 binding = "DB"

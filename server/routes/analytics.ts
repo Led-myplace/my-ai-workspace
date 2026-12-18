@@ -163,5 +163,5 @@ analytics.post('/datasets/:id/insights', async (c) => {
     ],
     { model: s.ai.model || undefined, temperature: 0.3, maxTokens: Math.max(1200, s.ai.maxTokens) },
   );
-  return c.json({ output: r.content, model: r.model, dataSource: ds.source, source: 'ai_generated', generatedAt: new Date().toISOString() });
+  return c.json({ output: r.content, model: r.model, notice: r.notice ?? null, dataSource: ds.source, source: 'ai_generated', generatedAt: new Date().toISOString() });
 });

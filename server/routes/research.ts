@@ -93,6 +93,7 @@ research.post('/analyze', async (c) => {
     query: input.query,
     summary: r.content,
     model: r.model,
+    notice: r.notice ?? null,
     latencyMs: r.latencyMs,
     sources: fetched.map(({ text: _t, ...rest }) => rest),
     citedSources: good.map((g, i) => ({ n: i + 1, title: g.title, url: g.url, retrievedAt: g.retrievedAt })),

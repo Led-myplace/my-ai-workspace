@@ -4,7 +4,7 @@ import type { AppEnv } from '../env';
 import { getSettings, normalizeSettings, saveSettings, settingsSchema } from '../settings';
 import { deleteFile, getFile, maxFileBytes, putFile, sniffImage, storageBackend } from '../storage';
 import { body, fail, newId, now, parse, safeJson } from '../util';
-import { aiConfigured, defaultModel } from '../nvidia';
+import { aiConfigured, modelHealth } from '../nvidia';
 
 export const profile = new Hono<AppEnv>();
 
@@ -75,7 +75,7 @@ profile.get('/settings', async (c) => {
   return c.json({
     settings: normalizeSettings(safeJson(row?.settings, {})),
     layout: safeJson<Record<string, unknown> | null>(row?.layout, null),
-    system: { aiConfigured: aiConfigured(c.env), defaultModel: defaultModel(c.env), storage: storageBackend(c.env) },
+    system: { aiConfigured: aiConfigured(c.env), ...modelHealth(c.env), storage: storageBackend(c.env) },
   });
 });
 

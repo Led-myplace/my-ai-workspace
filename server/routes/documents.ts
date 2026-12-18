@@ -171,6 +171,7 @@ documents.post('/:id/ai', async (c) => {
   let calls = 0;
   const started = Date.now();
   let model = '';
+  let notice: string | undefined;
 
   if (doc.text.length <= LIMIT) {
     docText = doc.text;
@@ -187,6 +188,7 @@ documents.post('/:id/ai', async (c) => {
       partials.push(r.content);
       calls++;
       model = r.model;
+      notice = notice || r.notice;
     }
     docText = partials.map((p, n) => `[Section ${n + 1} analysis]\n${p}`).join('\n\n');
     notes = `Long document: processed in ${sections.length} sections and combined.`;
@@ -198,6 +200,7 @@ documents.post('/:id/ai', async (c) => {
   return c.json({
     output: r.content,
     notes,
+    notice: r.notice ?? notice ?? null,
     model: r.model || model,
     latencyMs: Date.now() - started,
     aiCalls: calls,

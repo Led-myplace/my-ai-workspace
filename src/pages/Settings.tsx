@@ -164,8 +164,8 @@ function AiSettings() {
               setTesting(true);
               setTest(null);
               try {
-                const r = await api<{ reply: string; model: string; latencyMs: number }>('/ai/test', { json: { model: ai.model || undefined } });
-                setTest({ ok: true, msg: `Connected to ${r.model} in ${(r.latencyMs / 1000).toFixed(1)}s. Reply: “${r.reply}”` });
+                const r = await api<{ reply: string; model: string; latencyMs: number; notice?: string | null }>('/ai/test', { json: { model: ai.model || undefined } });
+                setTest({ ok: true, msg: `${r.notice ? `${r.notice} ` : ''}Connected to ${r.model} in ${(r.latencyMs / 1000).toFixed(1)}s. Reply: “${r.reply}”` });
               } catch (e) {
                 setTest({ ok: false, msg: errorMessage(e) });
               } finally {
@@ -181,7 +181,7 @@ function AiSettings() {
       <Card title="Model" description="Models listed live from your NVIDIA API account.">
         {modelErr ? <p className="text-sm text-destructive">{modelErr}</p> : (
           <div className="space-y-2">
-            <Input placeholder={models ? `Filter ${models.length} models (e.g. llama, nemotron, deepseek)` : 'Loading models…'} value={filter} onChange={(e) => setFilter(e.target.value)} />
+            <Input placeholder={models ? `Filter ${models.length} models (e.g. gpt-oss, nemotron)` : 'Loading models…'} value={filter} onChange={(e) => setFilter(e.target.value)} />
             <Select value={ai.model} onChange={(e) => setAi({ ...ai, model: e.target.value })} size={6} className="h-auto">
               <option value="">Server default ({system?.defaultModel})</option>
               {shown.map((m) => <option key={m} value={m}>{m}</option>)}

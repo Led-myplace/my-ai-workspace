@@ -19,6 +19,13 @@ export class ApiError extends Error {
 
 type Opts = { method?: string; json?: unknown; form?: FormData; raw?: BodyInit; signal?: AbortSignal; headers?: Record<string, string> };
 
+const shownNotices = new Set<string>();
+function showNotice(msg: string) {
+  if (shownNotices.has(msg)) return;
+  shownNotices.add(msg);
+  void import('sonner').then(({ toast }) => toast.warning(msg, { duration: 12000 }));
+}
+
 let onUnauthorized: (() => void) | null = null;
 export const setUnauthorizedHandler = (fn: () => void) => {
   onUnauthorized = fn;
@@ -47,6 +54,8 @@ export async function api<T = any>(path: string, opts: Opts = {}): Promise<T> {
     if (res.status === 401 && !path.startsWith('/auth/')) onUnauthorized?.();
     throw new ApiError(data?.error ?? `Request failed (HTTP ${res.status}).`, res.status, data?.code ?? 'http_error', data);
   }
+  // The server sets `notice` when NVIDIA retired the chosen model and another model answered instead.
+  if (data && typeof data.notice === 'string' && data.notice) showNotice(data.notice);
   return (data ?? (await res.blob())) as T;
 }
 

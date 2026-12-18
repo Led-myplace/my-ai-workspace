@@ -175,6 +175,29 @@ test('AI endpoints via NVIDIA proxy', async () => {
   r = await api('/ai/tool/rewrite', { method: 'POST', json: { text: 'hi' } });
   assert.equal(r.status, 502);
   await fetch(STUB + '/__mode', { method: 'POST', body: 'ok' });
+
+  // Retired model (HTTP 410): the app switches to a working model and says so; it never fakes a reply.
+  r = await api('/me/settings', { method: 'PUT', json: { ai: { model: 'meta/llama-3.3-70b-instruct' } } });
+  assert.equal(r.status, 200);
+  r = await api('/ai/test', { method: 'POST', json: {} });
+  assert.equal(r.status, 200);
+  assert.equal(r.data.model, 'openai/gpt-oss-120b');
+  assert.equal(r.data.requestedModel, 'meta/llama-3.3-70b-instruct');
+  assert.match(r.data.notice, /unavailable.*end of life/i);
+  r = await api('/ai/models');
+  assert.ok(!r.data.models.includes('meta/llama-3.3-70b-instruct'), 'retired model hidden from picker');
+  r = await api('/ai/status');
+  assert.ok(r.data.retiredModels.some((m) => m.id === 'meta/llama-3.3-70b-instruct'));
+  // Every model retired: a clear error naming the real cause.
+  await fetch(STUB + '/__mode', { method: 'POST', body: 'all410' });
+  r = await api('/ai/tool/rewrite', { method: 'POST', json: { text: 'hi' } });
+  assert.equal(r.status, 502);
+  assert.equal(r.data.code, 'ai_model_retired');
+  assert.match(r.data.error, /retired.*HTTP 410/);
+  await fetch(STUB + '/__mode', { method: 'POST', body: 'ok' });
+  r = await api('/me/settings', { method: 'PUT', json: { ai: { model: '' } } });
+  r = await api('/ai/tool/rewrite', { method: 'POST', json: { text: 'hi' } });
+  assert.equal(r.status, 200, 'recovers once NVIDIA serves the model again');
 });
 
 test('documents and analytics', async () => {
